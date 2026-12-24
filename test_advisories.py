@@ -55,6 +55,77 @@ class Ranges(unittest.TestCase):
         self.assertIsNone(adv.ranges_of_nvd({"criteria": cpe.format("*"), "versionStartIncluding": "8.0"}))
 
 
+class Recorded(unittest.TestCase):
+    """What a CVE's own record says is affected."""
+
+    def ranges(self, *versions):
+        return adv.ranges_of_cna({"versions": [{"status": "affected", **v} for v in versions]})
+
+    def test_each_way_of_writing_a_range(self):
+        for entry, found in (
+            ({"version": "8.0", "lessThan": "8.0.39"}, {"i": "8.0", "f": "8.0.39"}),
+            ({"version": "unspecified", "lessThanOrEqual": "v1.6.5"}, {"l": "1.6.5"}),
+            ({"version": "7.1.x", "lessThan": "7.1.33"}, {"i": "7.1", "f": "7.1.33"}),
+            ({"version": ">= 4.2.0, < 4.2.6"}, {"i": "4.2.0", "f": "4.2.6"}),
+            ({"version": "<13.0.3"}, {"f": "13.0.3"}),
+            ({"version": "= 1.17.0"}, {"i": "1.17.0", "l": "1.17.0"}),
+            ({"version": "8.4.0-8.4.12"}, {"i": "8.4.0", "l": "8.4.12"}),
+            ({"version": "v1.25.0 - v1.25.10"}, {"i": "1.25.0", "l": "1.25.10"}),
+            ({"version": "2.3.1"}, {"i": "2.3.1", "l": "2.3.1"}),
+            ({"version": "5.0", "lessThanOrEqual": "5.0.31", "changes": [{"at": "5.0.32rc1", "status": "unaffected"}]},
+             {"i": "5.0", "f": "5.0.32rc1"}),
+        ):
+            self.assertEqual(self.ranges(entry), [found], entry)
+
+    def test_what_is_not_plainly_a_range_is_left_out(self):
+        for entry in (
+            {"version": "0", "lessThan": "*"},
+            {"version": "4.4.4", "lessThanOrEqual": "4.4.*"},
+            {"version": "R33", "lessThan": "37.0.7"},
+            {"version": "0", "lessThan": "1.46.0, 1.45.4"},
+            {"version": "0", "lessThan": "983dae9c19f46c87d597598c0fd2f2fcee0ad2f8"},
+            {"version": "983dae9c19f46c87d597598c0fd2f2fcee0ad2f8"},
+            {"version": "beta < 2.8.0.beta7"},
+            {"version": ">= 4.2.0"},
+            {"version": "< 3.4.5, <= 3.0.0"},
+            {"version": "prior to 2.11"},
+            {"version": "<img src=x>", "lessThan": "1.0"},
+            {"version": "0", "lessThan": "1.0\x1b[31m"},
+            {"version": None},
+            # Fixed on two branches: which versions between them are is not said.
+            {"version": "1.12.0", "lessThan": "1.15.4", "changes": [
+                {"at": "1.14.8", "status": "unaffected"}, {"at": "1.13.2", "status": "unaffected"}]},
+        ):
+            self.assertEqual(self.ranges(entry), [], entry)
+
+    def test_a_range_with_a_fixed_version_inside_is_left_out(self):
+        fixed = {"version": "8.2.9", "status": "unaffected"}
+        self.assertEqual(self.ranges({"version": "0", "lessThan": "8.8.2"}, fixed), [])
+        # The end itself, which is how most name the fix.
+        self.assertEqual(self.ranges({"version": "8.2", "lessThan": "8.2.9"}, fixed), [{"i": "8.2", "f": "8.2.9"}])
+
+    def test_dotnets_sdk_numbers_are_told_from_the_runtimes(self):
+        self.assertTrue(adv.is_sdk({"i": "10.0.0", "f": "10.0.402"}))
+        self.assertTrue(adv.is_sdk({"i": "11.0.0", "f": "11.0.100-rc.2"}))
+        self.assertFalse(adv.is_sdk({"i": "10.0.0", "f": "10.0.16"}))
+
+    def test_each_branch_starts_at_its_own_line(self):
+        self.assertEqual(
+            adv.by_branch([{"f": "8.5.1"}, {"f": "8.4.4"}, {"f": "8.3.6"}]),
+            [{"f": "8.3.6"}, {"i": "8.4", "f": "8.4.4"}, {"i": "8.5", "f": "8.5.1"}],
+        )
+        self.assertEqual(adv.by_branch([{"f": "8.14.0"}, {"f": "7.17.22"}]), [{"f": "7.17.22"}, {"i": "8", "f": "8.14.0"}])
+        self.assertEqual(
+            adv.by_branch([{"i": "6.0.0", "f": "6.0.16"}, {"i": "6.0.0", "f": "6.2.6"}]),
+            [{"i": "6.0.0", "f": "6.0.16"}, {"i": "6.2", "f": "6.2.6"}],
+        )
+
+    def test_ranges_apart_stay_as_they_are(self):
+        apart = [{"i": "8.0.0", "l": "8.0.8"}, {"i": "9.0.0", "f": "9.0.9"}, {"i": "9.0.9", "f": "9.1.2"}]
+        self.assertEqual(adv.by_branch(apart), apart)
+        self.assertEqual(adv.by_branch([{"i": "1.35.1", "l": "1.36.3"}, {"i": "1.35.1", "f": "1.36.3"}]), [{"i": "1.35.1", "f": "1.36.3"}])
+
+
 class Merging(unittest.TestCase):
     def test_drupals_records_are_named_for_it(self):
         def osv_with(*records):
@@ -158,6 +229,44 @@ class Merging(unittest.TestCase):
         self.assertEqual(merged.items["CVE-2026-1234"]["products"]["tomcat"], [{"i": "0", "f": "1.2.3"}])
         self.assertEqual(merged.items["CVE-2026-1234"]["sources"], {"ghsa"})
         self.assertEqual(merged.items["CVE-2026-5678"]["products"]["tomcat"], [{"f": "99.0"}])
+
+    def test_a_cves_own_record_fills_what_nvd_has_not_analysed(self):
+        def cve(number, cpe=None, end=None, product="Redis"):
+            match = {"vulnerable": True, "criteria": f"cpe:2.3:a:{cpe}:*:*:*:*:*:*:*:*", **({"versionEndExcluding": end} if end else {})}
+            versions = [{"version": "8.0.0", "lessThan": "8.8.2", "status": "affected"}]
+            return {"cve": {
+                "id": f"CVE-2026-{number}",
+                "configurations": [{"nodes": [{"cpeMatch": [match]}]}] if cpe else [],
+                "affected": [{"source": "a@b", "affectedData": [{"vendor": "Redis", "product": product, "versions": versions}]}],
+            }}
+
+        merged = adv.Merged()
+        r, a = record(rid="BIT-redis-2026-1005", aliases=["CVE-2026-1005"])
+        adv.add_one(merged, r, a, "redis", "bitnami")
+        feed = {"vulnerabilities": [
+            cve(1001),
+            cve(1002, "redis:redis", "8.6.6"),
+            cve(1003, "redis:redis"),
+            cve(1004, "redis:hiredis", "1.0"),
+            cve(1005),
+            cve(1006, product="redis-py"),
+            {"cve": {**cve(1007)["cve"], "cveTags": [{"sourceIdentifier": "a@b", "tags": ["disputed"]}]}},
+        ]}
+        fetch, adv.fetch = adv.fetch, lambda url: gzip.compress(json.dumps(feed).encode())
+        self.addCleanup(setattr, adv, "fetch", fetch)
+        first, adv.NVD_FIRST_YEAR = adv.NVD_FIRST_YEAR, 2026
+        self.addCleanup(setattr, adv, "NVD_FIRST_YEAR", first)
+        adv.add_nvd(merged, {("redis", "redis"): "redis"}, 2026)
+        found = {i: item["products"]["redis"] for i, item in merged.items.items()}
+        recorded = [{"i": "8.0.0", "f": "8.8.2"}]
+        self.assertEqual(found, {
+            "CVE-2026-1001": recorded,
+            # NVD's own range stands, and so does the package's.
+            "CVE-2026-1002": [{"f": "8.6.6"}],
+            "CVE-2026-1005": [{"i": "0", "f": "1.2.3"}],
+            # NVD names the product without a range; 1004 it found to be about another.
+            "CVE-2026-1003": recorded,
+        })
 
     def test_a_wrong_match_is_left_out(self):
         merged = adv.Merged()

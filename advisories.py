@@ -244,8 +244,9 @@ OSV_DATA = (
 )
 
 # What a package's data has wrongly, by (product, advisory). Measured: nginx 1.31.8 matched
-# this one, which is about NGINX Unit.
-WRONG = {("nginx", "CVE-2025-1695")}
+# this one, which is about NGINX Unit. Redis's says every version before 8.8.0, but its release
+# notes have the fix in 8.6.5, 8.4.5, 8.2.8, 7.4.10, 7.2.15 and 6.2.23.
+WRONG = {("nginx", "CVE-2025-1695"), ("redis", "CVE-2026-66373")}
 
 # Products of the support data worth NVD's partial view: servers, not desktop software.
 NVD_CATEGORIES = {"server-app", "database", "lang", "framework"}
@@ -264,6 +265,125 @@ NVD_NOT = {
     "oracle-jdk",
     "redhat-build-of-openjdk",
     "sapmachine",
+}
+
+# Names NVD has for a product that the support data does not list: without its own, 360 of
+# MySQL's advisories since 2021 matched nothing.
+CPE_ALSO = {
+    ("broadcom", "rabbitmq_server"): "rabbitmq",
+    ("clickhouse", "clickhouse"): "clickhouse",
+    ("etcd", "etcd"): "etcd",
+    ("f5", "nginx_open_source"): "nginx",
+    ("oracle", "mysql_server"): "mysql",
+    ("redhat", "etcd"): "etcd",
+    ("redislabs", "redis"): "redis",
+}
+
+# The vendor and product a CVE's own record gives, in lower case, for the CVEs NVD has not
+# analysed: since April 2026 that is most of them. Only names that meant the product, and not
+# a plugin or a sibling, nearly every time NVD did analyse one (measured 2026-12-24 on
+# 2014-2026). Left out for that: Rancher (its other projects), Mattermost (its plugins and
+# apps), Angular (its DevTools), Centreon, Jira, IBM MQ, Drupal's own name (its modules) and
+# Zabbix (its agents). FFmpeg and Rocket.Chat fix their older branches without their records
+# saying so, which would call the latest of those affected.
+CNA = {
+    ("apache software foundation", "apache activemq"): "apache-activemq",
+    ("apache software foundation", "apache airflow"): "apache-airflow",
+    ("apache software foundation", "apache apisix"): "apache-apisix",
+    ("apache software foundation", "apache camel"): "apache-camel",
+    ("apache software foundation", "apache cassandra"): "apache-cassandra",
+    ("apache software foundation", "apache http server"): "apache-http-server",
+    ("apache software foundation", "apache kafka"): "apache-kafka",
+    ("apache software foundation", "apache nifi"): "apache-nifi",
+    ("apache software foundation", "apache pulsar"): "apache-pulsar",
+    ("apache software foundation", "apache solr"): "solr",
+    ("apache software foundation", "apache spark"): "apache-spark",
+    ("apache software foundation", "apache struts"): "apache-struts",
+    ("apache software foundation", "apache tomcat"): "tomcat",
+    ("apache software foundation", "apache zookeeper"): "zookeeper",
+    ("bigbluebutton", "bigbluebutton"): "bigbluebutton",
+    ("caddyserver", "caddy"): "caddy",
+    ("clickhouse", "clickhouse"): "clickhouse",
+    ("coder", "coder"): "coder",
+    ("concrete cms", "concrete cms"): "concrete-cms",
+    ("contao", "contao"): "contao",
+    ("craftcms", "cms"): "craft-cms",
+    ("denoland", "deno"): "deno",
+    ("discourse", "discourse"): "discourse",
+    ("djangoproject", "django"): "django",
+    ("drupal", "drupal core"): "drupal",
+    ("eclipse foundation", "eclipse jetty"): "eclipse-jetty",
+    ("eclipse foundation", "jetty"): "eclipse-jetty",
+    ("elastic", "elasticsearch"): "elasticsearch",
+    ("elastic", "kibana"): "kibana",
+    ("elastic", "logstash"): "logstash",
+    ("electron", "electron"): "electron",
+    ("erlang", "otp"): "erlang",
+    ("etcd-io", "etcd"): "etcd",
+    ("exim", "exim"): "exim",
+    ("f5", "nginx open source"): "nginx",
+    ("forgejo", "forgejo"): "forgejo",
+    ("getkirby", "kirby"): "kirby",
+    ("goauthentik", "authentik"): "authentik",
+    ("goharbor", "harbor"): "harbor",
+    ("grafana", "grafana"): "grafana",
+    ("grafana", "grafana oss"): "grafana",
+    ("grafana", "grafana/grafana"): "grafana",
+    ("haproxy", "haproxy"): "haproxy",
+    ("harbor", "harbor"): "harbor",
+    ("hashicorp", "nomad"): "nomad",
+    ("istio", "istio"): "istio",
+    ("jenkins project", "jenkins"): "jenkins",
+    ("jfrog", "artifactory"): "artifactory",
+    ("keycloak", "keycloak"): "keycloak",
+    ("kubernetes", "kubernetes"): "kubernetes",
+    ("mariadb", "mariadb"): "mariadb",
+    ("mariadb", "server"): "mariadb",
+    ("mastodon", "mastodon"): "mastodon",
+    ("mediawiki", "mediawiki"): "mediawiki",
+    ("microsoft", ".net 8.0"): "dotnet",
+    ("microsoft", ".net 8.0 runtime"): "dotnet",
+    ("microsoft", ".net 9.0"): "dotnet",
+    ("microsoft", ".net 9.0 runtime"): "dotnet",
+    ("microsoft", ".net 10.0"): "dotnet",
+    ("microsoft", ".net 10.0 runtime"): "dotnet",
+    ("microsoft", ".net 11.0"): "dotnet",
+    ("microsoft", ".net 11.0 runtime"): "dotnet",
+    ("mongodb", "mongodb server"): "mongodb",
+    ("mongodb inc", "mongodb server"): "mongodb",
+    ("mongodb inc.", "mongodb server"): "mongodb",
+    ("mongodb, inc.", "mongodb server"): "mongodb",
+    ("moodle", "moodle"): "moodle",
+    ("nodejs", "node"): "nodejs",
+    ("openssl", "openssl"): "openssl",
+    ("oracle corporation", "mysql server"): "mysql",
+    ("pgadmin.org", "pgadmin 4"): "pgadmin",
+    ("php group", "php"): "php",
+    ("python software foundation", "cpython"): "python",
+    ("qt", "qt"): "qt",
+    ("rabbitmq", "rabbitmq-server"): "rabbitmq",
+    ("rails", "rails"): "rails",
+    ("redis", "redis"): "redis",
+    ("roundcube", "webmail"): "roundcube",
+    ("shopware", "shopware"): "shopware",
+    ("sonatype", "nexus repository"): "nexus",
+    ("sonatype", "nexus repository 3"): "nexus",
+    ("splunk", "splunk enterprise"): "splunk",
+    ("sqlite", "sqlite"): "sqlite",
+    ("squid-cache", "squid"): "squid",
+    ("statamic", "cms"): "statamic",
+    ("sylius", "sylius"): "sylius",
+    ("symfony", "symfony"): "symfony",
+    ("traefik", "traefik"): "traefik",
+    ("twigphp", "twig"): "twig",
+    ("typo3", "typo3"): "typo3",
+    ("typo3", "typo3 cms"): "typo3",
+    ("umbraco", "umbraco-cms"): "umbraco",
+    ("valkey", "valkey"): "valkey",
+    ("valkey-io", "valkey"): "valkey",
+    ("wikimedia foundation", "mediawiki"): "mediawiki",
+    ("wordpress", "wordpress"): "wordpress",
+    ("wordpress foundation", "wordpress"): "wordpress",
 }
 
 SEVERITIES = {"low", "medium", "high", "critical"}
@@ -361,6 +481,104 @@ def ranges_of_nvd(match):
     return found
 
 
+# How a CVE's own record writes a version: the start of a range that has none, a comparison
+# (GitHub's `>= 4.2.0, < 4.2.6`), and the two ends in one (Oracle's `8.4.0-8.4.12`).
+NO_START = {"", "0", "*", "-", "n/a", "unspecified"}
+COMPARED = re.compile(r"(>=|<=|<|>|=)\s*v?(\d[^\s,<>=]*)[\s,]*")
+BOTH_ENDS = re.compile(r"v?(\d+(?:\.\d+)+) ?- ?v?(\d+(?:\.\d+)+)")
+COMMIT = re.compile(r"[0-9a-f]{40}|[0-9a-f]{64}")
+COMPARISONS = {">=": "i", ">": "a", "<": "f", "<=": "l"}
+
+
+def numbers(version):
+    """A version's leading numbers, to order two of them. 8.0 and 8.0.0 are the same."""
+    found = [int(n) for n in re.match(r"\d+(?:\.\d+)*", version)[0].split(".")]
+    while found and found[-1] == 0:
+        found.pop()
+    return found
+
+
+def range_of_cna(entry):
+    """One `versions` entry of a CVE's own record as a range, or None where it is not plainly
+    one: these are written by hand, and a guess would call a fixed version affected."""
+    version = str(entry.get("version") or "").strip()
+    end = next(((key, entry[name]) for name, key in (("lessThan", "f"), ("lessThanOrEqual", "l")) if entry.get(name)), None)
+    fixes = [c.get("at") for c in entry.get("changes") or [] if c.get("status") == "unaffected"]
+    if end:
+        # Fixed on several branches: which versions between them are is not said.
+        if len(fixes) > 1:
+            return None
+        found = {} if version.lower() in NO_START else {"i": re.sub(r"\.[x*]$", "", version.removeprefix("v"))}
+        key, last = ("f", fixes[0]) if fixes else end
+        found[key] = str(last).strip().removeprefix("v")
+    elif both := BOTH_ENDS.fullmatch(version):
+        found = {"i": both[1], "l": both[2]}
+    elif VERSION.fullmatch(version):
+        found = {"i": version, "l": version}
+    else:
+        terms = COMPARED.findall(version)
+        if not terms or COMPARED.sub("", version):
+            return None
+        if terms[0][0] == "=":
+            terms = [(">=", terms[0][1]), ("<=", terms[0][1]), *terms[1:]]
+        found = {COMPARISONS.get(sign): value for sign, value in terms}
+        if None in found or len(found) != len(terms):
+            return None
+    if ("f" in found) == ("l" in found):
+        return None
+    if not all(VERSION.fullmatch(v) and not COMMIT.fullmatch(v) and not re.search(r"\.[x*]", v) for v in found.values()):
+        return None
+    return found
+
+
+def ranges_of_cna(affected):
+    """The ranges of a product in a CVE's own record, without those another entry of it says
+    has a fixed version inside: Redis's have named each branch's fix that way."""
+    versions = affected.get("versions") or []
+    fixed = [
+        numbers(v) for entry in versions if entry.get("status") == "unaffected"
+        for v in [str(entry.get("version") or "").strip().removeprefix("v")] if VERSION.fullmatch(v)
+    ]
+    ranges = []
+    for entry in versions:
+        found = range_of_cna(entry) if entry.get("status") == "affected" else None
+        if not found:
+            continue
+        start = numbers(found.get("i") or found.get("a") or "0")
+        inside = (lambda v: start <= v < numbers(found["f"])) if "f" in found else (lambda v: start <= v <= numbers(found["l"]))
+        if not any(inside(v) for v in fixed):
+            ranges.append(found)
+    return ranges
+
+
+def is_sdk(found):
+    """Whether a .NET range is in the SDK's numbers (10.0.402), which some records give under the
+    runtime's name: the runtime's are 10.0.16, and all of them would be before it."""
+    return any(numbers(v)[2:3] >= [100] for v in found.values())
+
+
+def by_branch(ranges):
+    """Ranges that do not run into each other. Many records name the fix of each branch without
+    where the branch starts (`< 8.4.4` and `< 8.5.1`), which read as written would call 8.4.4
+    affected: such a range starts at its own line, 8.5, or at 8 where it ends in 8.5.0. One that
+    still runs into the last is left out."""
+    end = lambda r: numbers(r.get("f") or r["l"])
+    start = lambda r: numbers(r.get("i") or r.get("a") or "0")
+    kept = []
+    for r in sorted(ranges, key=lambda r: (end(r), "l" in r, start(r))):
+        if kept and start(r) <= end(kept[-1]):
+            # The same end twice, or two ranges that only meet there.
+            if end(r) == end(kept[-1]):
+                continue
+            if start(r) < end(kept[-1]) or "l" in kept[-1]:
+                line = next((n for n in (end(r)[:2], end(r)[:1]) if n < end(r)), None)
+                if line is None or line <= end(kept[-1]):
+                    continue
+                r = {"i": ".".join(map(str, line)), **{k: v for k, v in r.items() if k in "fl"}}
+        kept.append(r)
+    return kept
+
+
 class Merged:
     """Advisories by their CVE (or own id): one source's product joins another's."""
 
@@ -452,7 +670,11 @@ def add_nvd(merged, cpes, year_to):
     """NVD's advisories of `cpes`, and severities for those that came without one (Go's). Where
     a source above has this advisory for a product its ranges stand: they come from the package,
     NVD's from a product name. Where none has, NVD's are added even to a covered product, whose
-    sources can be missing old versions: 49 of Quarkus's, 75 of Keycloak's."""
+    sources can be missing old versions: 49 of Quarkus's, 75 of Keycloak's.
+
+    The feeds also have what the CVE's own record says is affected. It is used where NVD has not
+    analysed the CVE, or names the product without a range; where NVD names only others, the
+    record's product was one of those."""
     for year in range(NVD_FIRST_YEAR, year_to + 1):
         feed = json.loads(gzip.decompress(fetch(NVD.format(year))))
         for wrapped in feed["vulnerabilities"]:
@@ -465,6 +687,7 @@ def add_nvd(merged, cpes, year_to):
             if known is not None and severity and "severity" not in known:
                 known["severity"] = severity
             text = next((d["value"] for d in cve.get("descriptions") or [] if d.get("lang") == "en"), "")
+            named, ranged = set(), set()
             for configuration in cve.get("configurations") or []:
                 for node in configuration.get("nodes") or []:
                     for match in node.get("cpeMatch") or []:
@@ -474,9 +697,25 @@ def add_nvd(merged, cpes, year_to):
                         product = cpes.get((parts[3], parts[4]))
                         if not product or product in placed:
                             continue
+                        named.add(product)
                         found = ranges_of_nvd(match)
                         if found:
+                            ranged.add(product)
                             merged.add(cve["id"], [], product, [found], severity, None, text, cve.get("published"), "nvd")
+            recorded = {}
+            # The project says it is none: Python's have ranges all the same.
+            disputed = any("disputed" in (t.get("tags") or []) for t in cve.get("cveTags") or [])
+            for record in [] if disputed else cve.get("affected") or []:
+                for affected in record.get("affectedData") or []:
+                    product = CNA.get(tuple(str(affected.get(k) or "").strip().lower() for k in ("vendor", "product")))
+                    if not product or product in placed or product in ranged:
+                        continue
+                    if cve.get("configurations") and product not in named:
+                        continue
+                    ranges = [r for r in ranges_of_cna(affected) if product != "dotnet" or not is_sdk(r)]
+                    recorded.setdefault(product, []).extend(ranges)
+            for product, ranges in recorded.items():
+                merged.add(cve["id"], [], product, by_branch(ranges), severity, None, text, cve.get("published"), "nvd")
 
 
 def cpes_of(products):
@@ -605,7 +844,7 @@ def main():
             covered.update(complete.values())
             add_osv(merged, name, {**resolved(also, scoped), **complete}, source)
         products = json.loads(fetch(EOL))["result"]
-        add_nvd(merged, cpes_of(products), now.year)
+        add_nvd(merged, {**cpes_of(products), **CPE_ALSO}, now.year)
         exploited = {v["cveID"] for v in json.loads(fetch(KEV))["vulnerabilities"]}
         new = finish(merged, exploited, today, covered)
         old = json.loads(OUT.read_text(encoding="utf-8")) if OUT.exists() else None
